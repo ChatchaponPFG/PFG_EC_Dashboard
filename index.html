@@ -100,9 +100,10 @@
       animation: shake 0.38s cubic-bezier(.36,.07,.19,.97) both;
     }
 
-    /* Smooth Fade-Up Transition for Landing Hero Image Loop */
+    /* Smooth, deliberate fade for Landing Hero Image Loop */
     .hero-photo-transition {
-      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 2s ease-in-out, transform 2s ease-in-out;
+      will-change: opacity, transform;
     }
 
     /* Strict 16:9 BI Container */
@@ -638,35 +639,41 @@
       const captionEl = document.getElementById("hero-photo-caption");
       if (!imgEl || HERO_SLIDES.length <= 1) return;
 
-      // Preload all slides smoothly
+      // Preload all slides so the next image is ready before it is displayed.
       HERO_SLIDES.forEach((slide) => {
         const pre = new Image();
         pre.src = slide.src;
       });
 
-      if (heroCarouselTimer) clearInterval(heroCarouselTimer);
+      if (heroCarouselTimer) clearTimeout(heroCarouselTimer);
 
-      heroCarouselTimer = setInterval(() => {
-        // 1. Fade out current image
+      const showNextSlide = () => {
+        // Fade out the current image over 2 seconds.
         imgEl.classList.remove("opacity-100", "translate-y-0");
         imgEl.classList.add("opacity-0", "translate-y-4");
 
-        // 2. Swap image source after fade-out and fade-up smoothly
-        setTimeout(() => {
+        // Swap immediately after fade-out; no blank pause between images.
+        heroCarouselTimer = setTimeout(() => {
           currentSlideIndex = (currentSlideIndex + 1) % HERO_SLIDES.length;
           const nextSlide = HERO_SLIDES[currentSlideIndex];
           imgEl.src = nextSlide.src;
           if (captionEl) captionEl.textContent = nextSlide.caption;
 
-          // Position slightly lower before fading up
+          // Start the new image from the same hidden position, then fade it in.
           imgEl.classList.remove("translate-y-4");
           imgEl.classList.add("translate-y-6");
-          void imgEl.offsetWidth; // Force reflow
+          void imgEl.offsetWidth;
 
           imgEl.classList.remove("opacity-0", "translate-y-6");
           imgEl.classList.add("opacity-100", "translate-y-0");
-        }, 620);
-      }, 5000);
+
+          // 2-sec fade-in + 3-sec fully visible before the next transition.
+          heroCarouselTimer = setTimeout(showNextSlide, 5000);
+        }, 2000);
+      };
+
+      // Keep the initial image visible for 3 seconds before the first fade-out.
+      heroCarouselTimer = setTimeout(showNextSlide, 3000);
     }
 
     function reloadPowerBiIframe() {
